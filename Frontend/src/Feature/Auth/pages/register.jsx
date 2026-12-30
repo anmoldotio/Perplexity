@@ -1,9 +1,34 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { useAuth } from "../Hook/useAuth";
 
 const Register = () => {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
+  const { handleRegister } = useAuth();
+  const navigate = useNavigate();
+
+  async function formSubmit(e) {
+    e.preventDefault();
+
+    if (password !== confirmPassword) {
+      alert("Passwords do not match!");
+      return;
+    }
+
+    const success = await handleRegister({
+      username,
+      email,
+      password,
+    });
+
+    if (success) {
+      navigate("/");
+    }
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#09090b] px-4 py-10">
@@ -16,8 +41,7 @@ const Register = () => {
           Register to get started
         </p>
 
-        <form className="space-y-5">
-          {/* Full Name */}
+        <form className="space-y-5" onSubmit={formSubmit}>
           <div>
             <label className="block text-zinc-200 font-medium mb-2">
               Full Name
@@ -25,13 +49,14 @@ const Register = () => {
 
             <input
               type="text"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
               placeholder="Enter your full name"
               required
-              className="w-full px-4 py-3 bg-[#27272a] text-white placeholder-zinc-500 border border-zinc-700 rounded-lg outline-none focus:ring-2 focus:ring-white focus:border-white transition"
+              className="w-full px-4 py-3 bg-[#27272a] text-white placeholder-zinc-500 border border-zinc-700 rounded-lg outline-none focus:ring-2 focus:ring-white"
             />
           </div>
 
-          {/* Email */}
           <div>
             <label className="block text-zinc-200 font-medium mb-2">
               Email Address
@@ -39,13 +64,14 @@ const Register = () => {
 
             <input
               type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               placeholder="Enter your email"
               required
-              className="w-full px-4 py-3 bg-[#27272a] text-white placeholder-zinc-500 border border-zinc-700 rounded-lg outline-none focus:ring-2 focus:ring-white focus:border-white transition"
+              className="w-full px-4 py-3 bg-[#27272a] text-white placeholder-zinc-500 border border-zinc-700 rounded-lg outline-none focus:ring-2 focus:ring-white"
             />
           </div>
 
-          {/* Password */}
           <div>
             <label className="block text-zinc-200 font-medium mb-2">
               Password
@@ -53,14 +79,15 @@ const Register = () => {
 
             <input
               type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
               placeholder="Create password"
               minLength={8}
               required
-              className="w-full px-4 py-3 bg-[#27272a] text-white placeholder-zinc-500 border border-zinc-700 rounded-lg outline-none focus:ring-2 focus:ring-white focus:border-white transition"
+              className="w-full px-4 py-3 bg-[#27272a] text-white placeholder-zinc-500 border border-zinc-700 rounded-lg outline-none focus:ring-2 focus:ring-white"
             />
           </div>
 
-          {/* Confirm Password */}
           <div>
             <label className="block text-zinc-200 font-medium mb-2">
               Confirm Password
@@ -68,30 +95,23 @@ const Register = () => {
 
             <input
               type="password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Confirm your password"
               minLength={8}
               required
-              className="w-full px-4 py-3 bg-[#27272a] text-white placeholder-zinc-500 border border-zinc-700 rounded-lg outline-none focus:ring-2 focus:ring-white focus:border-white transition"
+              className="w-full px-4 py-3 bg-[#27272a] text-white placeholder-zinc-500 border border-zinc-700 rounded-lg outline-none focus:ring-2 focus:ring-white"
             />
           </div>
 
-          {/* Terms */}
           <div className="flex items-start gap-2 text-sm text-zinc-400">
-            <input
-              type="checkbox"
-              required
-              className="mt-1 accent-white w-4 h-4"
-            />
-
-            <p className="text-zinc-400">
-              I agree to the Terms & Conditions and Privacy Policy.
-            </p>
+            <input type="checkbox" required className="mt-1 accent-white" />
+            <p>I agree to the Terms & Conditions and Privacy Policy.</p>
           </div>
 
-          {/* Register Button */}
           <button
             type="submit"
-            className="w-full bg-white hover:bg-zinc-300 text-black font-semibold py-3 rounded-lg transition duration-300 shadow-lg"
+            className="w-full bg-white hover:bg-zinc-300 text-black font-semibold py-3 rounded-lg transition"
           >
             Create Account
           </button>

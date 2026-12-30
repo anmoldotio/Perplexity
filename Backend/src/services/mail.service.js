@@ -1,40 +1,45 @@
 const nodemailer = require("nodemailer");
+const config = require("../config/config");
 
 const transporter = nodemailer.createTransport({
   service: "gmail",
+
   auth: {
     type: "OAuth2",
-    user: process.env.GOOGLE_USER,
-    clientId: process.env.GOOGLE_CLIENT_ID,
-    clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-    refreshToken: process.env.GOOGLE_REFRESH_TOKEN,
+    user: config.clientUser,
+    clientId: config.clientId,
+    clientSecret: config.clientSecret,
+    refreshToken: config.googleRefresh,
   },
 });
 
-async function sendEmail({ to, subject, html, text }) {
-  try {
-    const verify = await transporter.verify();
-    console.log("Transporter verified:", verify);
+// Verify email connection
+transporter.verify((error, success) => {
+  if (error) {
+    console.error("Email connection error:", error);
+  } else {
+    console.log("Email server is ready to send messages");
+  }
+});
 
-    const detail = await transporter.sendMail({
-      from: process.env.GOOGLE_USER,
+// Send email function
+const sendEmail = async (to, subject, text, html) => {
+  try {
+    const info = await transporter.sendMail({
+      from: `"Moodify" <${config.clientUser}>`,
       to,
       subject,
-      html,
       text,
+      html,
     });
 
-    console.log("Email accepted:", detail.accepted);
-    console.log("Email rejected:", detail.rejected);
-    console.log("Message ID:", detail.messageId);
+    console.log("Email sent successfully:", info.messageId);
 
-    return detail;
+    return info;
   } catch (error) {
-    console.error("MAIL ERROR:", error.message);
-    console.error("ERROR CODE:", error.code);
-    console.error("ERROR RESPONSE:", error.response);
+    console.error("Email sending failed:", error);
     throw error;
   }
-}
+};
 
 module.exports = sendEmail;

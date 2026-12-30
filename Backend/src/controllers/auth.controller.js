@@ -1,19 +1,24 @@
 const userModel = require("../model/user.model");
 const bcrypt = require("bcryptjs");
-const sendEmail = require("../services/mail.service");
+const config = require("../config/config");
 const JWT = require("jsonwebtoken");
+const { token } = require("morgan");
+const sendEmail = require("../services/mail.service");
+const { generateOtp, getOtpHtml } = require("../utils/utils");
+const otpModel = require("../model/otp.model");
 
 const register = async (req, res) => {
   try {
     const { username, email, password } = req.body;
 
-    const alReady = await userModel.findOne({
+    const already = await userModel.findOne({
       $or: [{ username }, { email }],
     });
 
-    if (alReady) {
+    if (already) {
       return res.status(409).json({
-        msg: "User already exists",
+        msg: "Username or email already exists",
+        success: false,
       });
     }
 
@@ -23,71 +28,44 @@ const register = async (req, res) => {
       username,
       email,
       password: hash,
+      isVerified: false,
     });
 
-    let emailSent = false;
-
-    const emailToken = JWT.sign(
+    const token = JWT.sign(
       {
+        id: user._id,
         email: user.email,
       },
-      process.env.JWT_KEY,
+      config.JWT,
     );
 
-    try {
-      await sendEmail({
-        to: email,
-        subject: "Welcome to Perplexity",
-        html: `<p>Hi ${username},</p>
-         <p>Please click on link and</p>
-         <a href="http://localhost:3000/api/auth/email-verify?token=${emailToken}">Verify your Email</a>
-        <p>Thank you for registering at Perplexity!</p>`,
-      });
+    const otp = generateOtp();
 
-      emailSent = true;
-    } catch (emailError) {
-      console.error("EMAIL ERROR:", emailError);
-    }
+    const hashOtp = await bcrypt.hash(otp, 10);
 
+    await otpModel.create({
+      email,
+      user: user._id,
+      otp: hashOtp,
+    });
+
+    const html = getOtpHtml(otp);
+
+    await sendEmail(email, "OTP Verification", `Your OTP is ${otp}`, html);
+
+    res.cookie("userToken", token);
     return res.status(201).json({
-      msg: "User registered successfully",
+      msg: "OTP sent successfully. Please verify your email.",
       success: true,
-      emailSent,
-      user: {
-        id: user._id,
-        name: user.username,
-        email: user.email,
-      },
     });
   } catch (error) {
-    console.error("REGISTER ERROR:", error);
+    console.error("Register error:", error);
 
     return res.status(500).json({
-      success: false,
       msg: "Registration failed",
+      success: false,
     });
   }
-};
-
-const emailVerify = async (req, res) => {
-  const { token } = req.query;
-  const decode = JWT.verify(token, process.env.JWT_KEY);
-
-  const user = await userModel.findOne({ email: decode.email });
-
-  if (!user) {
-    return res.status(404).json({
-      msg: " user Not found. inValid token",
-    });
-  }
-  user.isVerified = true;
-  await user.save();
-
-  const html = `
-    <h1> Email Verifyed !</h1>
-    <p> you can login to your account</p>
-   `;
-  res.send(html);
 };
 
 const login = async (req, res) => {
@@ -112,18 +90,11 @@ const login = async (req, res) => {
     });
   }
 
-  if (!user.isVerified) {
-    return res.status(409).json({
-      msg: " email is not Verified",
-      success: false,
-    });
-  }
-
   const token = JWT.sign(
     {
       Id: user._id,
     },
-    process.env.JWT_KEY,
+    config.JWT,
     {
       expiresIn: "7d",
     },
@@ -160,4 +131,72 @@ const getMe = async (req, res) => {
   });
 };
 
-module.exports = { register, emailVerify, login, getMe };
+const otpVerified = async (req, res) => {
+  try {
+    const { otp } = req.body;
+
+    const userId = req.user.id;
+
+    if (!otp) {
+      return res.status(400).json({
+        msg: "Please enter OTP",
+        success: false,
+      });
+    }
+
+    const otpRecord = await otpModel.findOne({
+      user: userId,
+    });
+
+    if (!otpRecord) {
+      return res.status(400).json({
+        msg: "OTP not found or expired",
+        success: false,
+      });
+    }
+
+    const isMatch = await bcrypt.compare(String(otp), otpRecord.otp);
+
+    if (!isMatch) {
+      return res.status(400).json({
+        msg: "Invalid OTP",
+        success: false,
+      });
+    }
+
+    const user = await userModel.findById(userId);
+
+    if (!user) {
+      return res.status(404).json({
+        msg: "User not found",
+        success: false,
+      });
+    }
+
+    user.isVerified = true;
+    await user.save();
+
+    await otpModel.deleteOne({
+      _id: otpRecord._id,
+    });
+
+    return res.status(200).json({
+      msg: "Registration successfully completed",
+      success: true,
+      user: {
+        id: user._id,
+        username: user.username,
+        email: user.email,
+        isVerified: user.isVerified,
+      },
+    });
+  } catch (error) {
+    console.error("OTP verification error:", error);
+
+    return res.status(500).json({
+      msg: "Internal server error",
+      success: false,
+    });
+  }
+};
+module.exports = { register, login, getMe, otpVerified };

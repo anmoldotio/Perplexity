@@ -1,25 +1,21 @@
 import axios from "axios";
 
-const api = axios.create({
-  baseURL: "http://127.0.0.1:3000/api/auth/",
+const API = axios.create({
+  baseURL: "http://127.0.0.1:3000/api/auth",
   withCredentials: true,
 });
 
-export async function register({ username, email, password }) {
-  const respones = await api.post("/register", {
+export const register = (username, email, password) => {
+  return API.post("/register", {
     username,
     email,
     password,
   });
+};
 
-  return respones.data;
-}
-
-export async function login({ email, password }) {
-  const respones = await api.post("/login", {
+export const login = (email, password) => {
+  return API.post("/login", {
     email,
     password,
   });
-
-  return respones.data;
-}
+};

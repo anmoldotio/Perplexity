@@ -1,9 +1,23 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../Hook/useAuth";
 
 const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+
+  const { handleLogin } = useAuth();
+  const navigate = useNavigate();
+
+  async function formSubmit(e) {
+    e.preventDefault();
+
+    const success = await handleLogin({ email, password });
+
+    if (success) {
+      navigate("/");
+    }
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#09090b] px-4 py-10">
@@ -14,8 +28,7 @@ const Login = () => {
 
         <p className="text-zinc-400 text-center mb-8">Login to your account</p>
 
-        <form className="space-y-5">
-          {/* Email */}
+        <form className="space-y-5" onSubmit={formSubmit}>
           <div>
             <label className="block text-zinc-200 font-medium mb-2">
               Email Address
@@ -23,13 +36,14 @@ const Login = () => {
 
             <input
               type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               placeholder="Enter your email"
               required
-              className="w-full px-4 py-3 bg-[#27272a] text-white placeholder-zinc-500 border border-zinc-700 rounded-lg outline-none focus:ring-2 focus:ring-white focus:border-white transition"
+              className="w-full px-4 py-3 bg-[#27272a] text-white placeholder-zinc-500 border border-zinc-700 rounded-lg outline-none focus:ring-2 focus:ring-white"
             />
           </div>
 
-          {/* Password */}
           <div>
             <label className="block text-zinc-200 font-medium mb-2">
               Password
@@ -37,31 +51,17 @@ const Login = () => {
 
             <input
               type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter your password"
               required
-              className="w-full px-4 py-3 bg-[#27272a] text-white placeholder-zinc-500 border border-zinc-700 rounded-lg outline-none focus:ring-2 focus:ring-white focus:border-white transition"
+              className="w-full px-4 py-3 bg-[#27272a] text-white placeholder-zinc-500 border border-zinc-700 rounded-lg outline-none focus:ring-2 focus:ring-white"
             />
           </div>
 
-          {/* Remember me */}
-          <div className="flex items-center justify-between text-sm">
-            <label className="flex items-center gap-2 text-zinc-400">
-              <input type="checkbox" className="accent-white w-4 h-4" />
-              Remember me
-            </label>
-
-            <a
-              href="#"
-              className="text-zinc-300 hover:text-white hover:underline transition"
-            >
-              Forgot Password?
-            </a>
-          </div>
-
-          {/* Login Button */}
           <button
             type="submit"
-            className="w-full bg-white hover:bg-zinc-300 text-black font-semibold py-3 rounded-lg transition duration-300 shadow-lg"
+            className="w-full bg-white hover:bg-zinc-300 text-black font-semibold py-3 rounded-lg transition"
           >
             Login
           </button>
