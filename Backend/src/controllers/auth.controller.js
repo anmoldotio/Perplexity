@@ -53,7 +53,13 @@ const register = async (req, res) => {
 
     await sendEmail(email, "OTP Verification", `Your OTP is ${otp}`, html);
 
-    res.cookie("userToken", token);
+    res.cookie("userToken", token, {
+      httpOnly: true,
+      secure: false,
+      sameSite: "lax",
+      path: "/",
+      maxAge: 15 * 60 * 1000,
+    });
     return res.status(201).json({
       msg: "OTP sent successfully. Please verify your email.",
       success: true,

@@ -7,8 +7,10 @@ const Register = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showOtp, setShowOtp] = useState(false);
+  const [otp, setOtp] = useState("");
 
-  const { handleRegister } = useAuth();
+  const { handleRegister, handleOTp } = useAuth();
   const navigate = useNavigate();
 
   async function formSubmit(e) {
@@ -19,10 +21,20 @@ const Register = () => {
       return;
     }
 
-    const success = await handleRegister({
+    await handleRegister({
       username,
       email,
       password,
+    });
+
+    setShowOtp(true);
+  }
+
+  async function otpSubmit(e) {
+    e.preventDefault();
+
+    const success = await handleOTp({
+      otp,
     });
 
     if (success) {
@@ -127,6 +139,41 @@ const Register = () => {
           </Link>
         </p>
       </div>
+
+      {showOtp && (
+        <div className="otp-overlay">
+          <div className="otp-popup">
+            <button
+              type="button"
+              className="close-btn"
+              onClick={() => setShowOtp(false)}
+            >
+              ×
+            </button>
+
+            <h2>Verify Your Email</h2>
+
+            <p>
+              We have sent a verification code to
+              <br />
+              <strong>{email}</strong>
+            </p>
+
+            <form onSubmit={otpSubmit}>
+              <input
+                type="text"
+                placeholder="Enter 6-digit OTP"
+                value={otp}
+                onChange={(e) => setOtp(e.target.value)}
+                maxLength={6}
+                required
+              />
+
+              <button type="submit">submit</button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

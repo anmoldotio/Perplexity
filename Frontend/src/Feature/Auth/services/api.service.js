@@ -19,3 +19,9 @@ export const login = (email, password) => {
     password,
   });
 };
+
+export const otpVerify = (otp) => {
+  return API.post("/otp-verification", {
+    otp,
+  });
+};

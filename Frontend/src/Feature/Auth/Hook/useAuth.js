@@ -1,4 +1,4 @@
-import { login, register } from "../services/api.service";
+import { login, register, otpVerify } from "../services/api.service";
 import { useDispatch } from "react-redux";
 import { setUser, setError, setLoading } from "../auth.slice";
 
@@ -45,8 +45,27 @@ export function useAuth() {
     }
   }
 
+  async function handleOTp({ otp }) {
+    try {
+      dispatch(setLoading(true));
+      dispatch(setError(null));
+
+      const response = await otpVerify(otp);
+      const data = response.data ?? response;
+
+      return data;
+    } catch (error) {
+      dispatch(setError(error.response?.data?.msg || error.message));
+      console.error("Login error:", error);
+      return false;
+    } finally {
+      dispatch(setLoading(false));
+    }
+  }
+
   return {
     handleLogin,
     handleRegister,
+    handleOTp,
   };
 }
